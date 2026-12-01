@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { login, register, getMe } from '../controllers/auth.controller.js';
-import { getDepartments, getDepartmentById } from '../controllers/departments.controller.js';
+import { getDepartments, getDepartmentById, getDepartmentByCode } from '../controllers/departments.controller.js';
 import { getRoles, getRoleById } from '../controllers/roles.controller.js';
 import { getRules, updateRule } from '../controllers/rules.controller.js';
 import {
@@ -31,8 +31,9 @@ router.get('/auth/me', authenticateBearer, getMe);
 // Protect all subsequent enterprise endpoints with Bearer token authentication
 router.use(authenticateBearer);
 
-// Departments
+// Departments (Code lookups must precede /:id)
 router.get('/departments', getDepartments);
+router.get('/departments/code/:code', getDepartmentByCode);
 router.get('/departments/:id', getDepartmentById);
 
 // Roles

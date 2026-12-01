@@ -3,6 +3,15 @@ import type {
   Employee,
   PaginatedResponse,
 } from '../types/index.js';
+import { getCurrentPayPeriod } from '../utils/index.js';
+
+function resolvePayPeriod(month?: number, year?: number): { month: number; year: number } {
+  const current = getCurrentPayPeriod();
+  return {
+    month: month ?? current.month,
+    year: year ?? current.year,
+  };
+}
 
 const API_BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
 
@@ -139,15 +148,16 @@ export async function getEmployees({
   status = '',
   page = 1,
   limit = 25,
-  month = 11,
-  year = 2026,
+  month,
+  year,
   allEmployees = false,
 }: GetEmployeesParams = {}): Promise<PaginatedResponse<Employee>> {
+  const period = resolvePayPeriod(month, year);
   const params = new URLSearchParams({
     page: String(page),
     limit: String(limit),
-    month: String(month),
-    year: String(year),
+    month: String(period.month),
+    year: String(period.year),
   });
 
   if (departmentId) params.append('departmentId', departmentId);
@@ -162,11 +172,12 @@ export async function getEmployees({
 
 // 3. Fetch exiting employees for the Exits & Settlements view
 export async function getExitingEmployees({
-  month = 11,
-  year = 2026,
+  month,
+  year,
   status,
 }: { month?: number; year?: number; status?: string } = {}): Promise<Employee[]> {
-  const queryParams = new URLSearchParams({ month: String(month), year: String(year) });
+  const period = resolvePayPeriod(month, year);
+  const queryParams = new URLSearchParams({ month: String(period.month), year: String(period.year) });
   if (status && status !== 'ALL') {
     queryParams.set('status', status);
   }
@@ -178,8 +189,8 @@ export async function getExitingEmployees({
 
 // 4. Generate Monthly Payroll (can be for all or scoped to filtered employees)
 export async function generateMonthlyPayroll({
-  month = 11,
-  year = 2026,
+  month,
+  year,
   departmentId,
   countryCode,
   level,
@@ -192,9 +203,10 @@ export async function generateMonthlyPayroll({
   level?: string;
   search?: string;
 } = {}): Promise<{ success: boolean; count: number; message: string }> {
+  const period = resolvePayPeriod(month, year);
   return request('/salaries/generate', {
     method: 'POST',
-    body: JSON.stringify({ month, year, departmentId, countryCode, level, search }),
+    body: JSON.stringify({ month: period.month, year: period.year, departmentId, countryCode, level, search }),
   });
 }
 
@@ -203,50 +215,54 @@ export async function updateEmployeeSalary(
   employeeId: number,
   payload: { month?: number; year?: number; customAdditions?: Array<{ name: string; amount: number }> }
 ): Promise<{ success: boolean; data?: Employee; message?: string }> {
-  const { month = 11, year = 2026, customAdditions = [] } = payload;
+  const { month, year, customAdditions = [] } = payload;
+  const period = resolvePayPeriod(month, year);
   return request(`/salaries/${employeeId}`, {
     method: 'PUT',
-    body: JSON.stringify({ month, year, customAdditions }),
+    body: JSON.stringify({ month: period.month, year: period.year, customAdditions }),
   });
 }
 
 // 6. Generate and save mid-month prorated settlement for an exiting employee
 export async function generateSettlement(
   employeeId: number,
-  { month = 11, year = 2026 }: { month?: number; year?: number } = {}
+  { month, year }: { month?: number; year?: number } = {}
 ): Promise<{ success: boolean; netSalary?: number; grossSalary?: number; message?: string }> {
+  const period = resolvePayPeriod(month, year);
   return request(`/salaries/settlement/${employeeId}`, {
     method: 'POST',
-    body: JSON.stringify({ month, year }),
+    body: JSON.stringify({ month: period.month, year: period.year }),
   });
 }
 
 // 6b. Disburse and lock individual settlement for an exiting employee
 export async function disburseSettlement(
   employeeId: number,
-  { month = 11, year = 2026 }: { month?: number; year?: number } = {}
+  { month, year }: { month?: number; year?: number } = {}
 ): Promise<{ success: boolean; message?: string }> {
+  const period = resolvePayPeriod(month, year);
   return request(`/salaries/settlement/${employeeId}/disburse`, {
     method: 'POST',
-    body: JSON.stringify({ month, year }),
+    body: JSON.stringify({ month: period.month, year: period.year }),
   });
 }
 
 // 7. Disburse & Lock Payroll (Month-End Payday event)
 export async function disbursePayroll({
-  month = 11,
-  year = 2026,
+  month,
+  year,
 }: { month?: number; year?: number } = {}): Promise<{ success: boolean; disbursedCount: number; message: string }> {
+  const period = resolvePayPeriod(month, year);
   return request('/salaries/disburse', {
     method: 'POST',
-    body: JSON.stringify({ month, year }),
+    body: JSON.stringify({ month: period.month, year: period.year }),
   });
 }
 
 // 8. Fetch salary cycle metrics & status (DRAFT / PAID / PARTIAL / MIXED / EMPTY)
 export async function getSalaryMetrics({
-  month = 11,
-  year = 2026,
+  month,
+  year,
   departmentId,
 }: { month?: number; year?: number; departmentId?: string } = {}): Promise<{
   total_eligible: number;
@@ -257,7 +273,8 @@ export async function getSalaryMetrics({
   total_net: number;
   status: 'DRAFT' | 'PAID' | 'PARTIAL' | 'MIXED' | 'EMPTY';
 }> {
-  const query = new URLSearchParams({ month: String(month), year: String(year) });
+  const period = resolvePayPeriod(month, year);
+  const query = new URLSearchParams({ month: String(period.month), year: String(period.year) });
   if (departmentId) query.append('departmentId', departmentId);
   return request(`/salaries/metrics?${query.toString()}`);
 }

@@ -13,7 +13,7 @@ import {
   type SeniorityLevel,
   type CalculationSnapshot,
 } from '../types/index.js';
-import { getCycleDates, type CalculatedFinancials } from '../utils/index.js';
+import { getCycleDates, resolvePayPeriod, type CalculatedFinancials } from '../utils/index.js';
 
 export interface PayrollFilterOptions {
   departmentId?: string | number;
@@ -44,10 +44,11 @@ export class PayrollService {
    * Implements Idempotency (Loophole 1) via ON CONFLICT upsert.
    */
   async generateMonthlyPayroll(
-    month: number = 11,
-    year: number = 2026,
+    rawMonth?: number,
+    rawYear?: number,
     filters: PayrollFilterOptions = {}
   ): Promise<{ success: boolean; generatedCount: number; durationMs: number }> {
+    const { month, year } = resolvePayPeriod(rawMonth, rawYear);
     const startTime = Date.now();
 
     // 1. Guard against re-generating an already finalized/paid scope
@@ -404,9 +405,10 @@ export class PayrollService {
    * Also transitions any disbursed exiting employees to TERMINATED
    */
   async disbursePayroll(
-    month: number = 11,
-    year: number = 2026
+    rawMonth?: number,
+    rawYear?: number
   ): Promise<{ success: boolean; lockedCount: number }> {
+    const { month, year } = resolvePayPeriod(rawMonth, rawYear);
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
@@ -444,9 +446,10 @@ export class PayrollService {
    */
   async disburseIndividualSettlement(
     employeeId: number,
-    month: number = 11,
-    year: number = 2026
+    rawMonth?: number,
+    rawYear?: number
   ): Promise<EmployeeSalaryDetail> {
+    const { month, year } = resolvePayPeriod(rawMonth, rawYear);
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
@@ -486,9 +489,10 @@ export class PayrollService {
    */
   async generateSettlement(
     employeeId: number,
-    month: number = 11,
-    year: number = 2026
+    rawMonth?: number,
+    rawYear?: number
   ): Promise<EmployeeSalaryDetail> {
+    const { month, year } = resolvePayPeriod(rawMonth, rawYear);
     const emp = await employeeDetailModel.findByIdWithDetails(employeeId);
     if (!emp) {
       throw new AppError(`Employee with ID ${employeeId} not found`, 404);

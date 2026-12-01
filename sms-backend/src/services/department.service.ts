@@ -6,10 +6,16 @@ export class DepartmentService {
     return departmentModel.getWithHeadcount();
   }
 
-  async getById(id: number | string): Promise<Department | null> {
-    return departmentModel.findByIdOrCode(id);
+  /**
+   * Lookup department strictly by integer primary key
+   */
+  async getById(id: number): Promise<Department | null> {
+    return departmentModel.findById(id);
   }
 
+  /**
+   * Lookup department strictly by unique business code (e.g. 'DEP-01')
+   */
   async getByCode(code: string): Promise<Department | null> {
     return departmentModel.findByCode(code);
   }

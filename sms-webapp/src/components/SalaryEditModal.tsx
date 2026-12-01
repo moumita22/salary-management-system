@@ -57,7 +57,7 @@ export default function SalaryEditModal({
               </span>
             </div>
             <p className="text-xs text-slate-400 mt-0.5">
-              {employee.first_name} {employee.last_name} • {employee.job_title || employee.department_name}
+              {employee.first_name} {employee.last_name} • {employee.role_title || employee.department_name}
             </p>
           </div>
           <button

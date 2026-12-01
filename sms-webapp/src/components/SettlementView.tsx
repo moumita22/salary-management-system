@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { UserMinus, Calculator, FileText, Lock, AlertCircle, Clock, CreditCard, Filter } from 'lucide-react';
 import type { Employee } from '../types/index.js';
-import { formatUsd, parseDate, getLevelBadgeClass, getDaysInMonth, formatDateTime, getTodayIsoDate } from '../utils/index.js';
+import { formatUsd, parseDate, getLevelBadgeClass, getDaysInMonth, formatDateTime, getTodayIsoDate, getCurrentPayPeriod } from '../utils/index.js';
 
 export interface SettlementViewProps {
   exits: Employee[];
@@ -26,7 +26,8 @@ export default function SettlementView({
 }: SettlementViewProps): React.JSX.Element {
 
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
-  const totalDaysInMonth = payoutPeriod ? getDaysInMonth(payoutPeriod.month, payoutPeriod.year) : 30;
+  const resolvedPeriod = payoutPeriod ?? getCurrentPayPeriod();
+  const totalDaysInMonth = getDaysInMonth(resolvedPeriod.month, resolvedPeriod.year);
 
   const [todayStr] = useState<string>(() => getTodayIsoDate());
 

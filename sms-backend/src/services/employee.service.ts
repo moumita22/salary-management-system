@@ -1,6 +1,7 @@
 import { employeeDetailModel, EmployeeDirectoryOptions } from '../models/employee_details.model.js';
 import { query } from '../config/db.js';
 import { AppError, type EmployeeDetail, type DirectoryEmployee, type PaginationResult } from '../types/index.js';
+import { resolvePayPeriod } from '../utils/index.js';
 
 export class EmployeeService {
   /**
@@ -30,10 +31,11 @@ export class EmployeeService {
    * Retrieves employees resigning/exiting within a given payroll cycle
    */
   async getExitingEmployees(
-    month: number = 11,
-    year: number = 2026,
+    rawMonth?: number,
+    rawYear?: number,
     status?: string
   ): Promise<DirectoryEmployee[]> {
+    const { month, year } = resolvePayPeriod(rawMonth, rawYear);
     return employeeDetailModel.findExits(month, year, status);
   }
 

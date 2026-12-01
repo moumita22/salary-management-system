@@ -1,7 +1,7 @@
 import React from 'react';
 import { X, Printer, CheckCircle2, Sparkles, Clock } from 'lucide-react';
 import type { Employee } from '../types/index.js';
-import { formatUsd, parseDate, formatPayPeriod, getDaysInMonth, formatDateTime } from '../utils/index.js';
+import { formatUsd, parseDate, formatPayPeriod, getDaysInMonth, formatDateTime, getCurrentPayPeriod } from '../utils/index.js';
 
 export interface PayslipModalProps {
   employee: Employee | null;
@@ -15,13 +15,12 @@ export default function PayslipModal({ employee, payoutPeriod, onClose }: Paysli
   const snapshot = employee.calculation_snapshot;
   const isPaid = employee.salary_status === 'PAID';
 
-  const payPeriodText = payoutPeriod
-    ? formatPayPeriod(payoutPeriod.month, payoutPeriod.year)
-    : 'November 2026';
+  const resolvedPeriod = payoutPeriod ?? getCurrentPayPeriod();
+  const payPeriodText = formatPayPeriod(resolvedPeriod.month, resolvedPeriod.year);
 
   const isProrated = Boolean(snapshot?.is_prorated || employee.last_working_day);
   const lwdInfo = employee.last_working_day ? parseDate(employee.last_working_day) : null;
-  const cycleDays = payoutPeriod ? getDaysInMonth(payoutPeriod.month, payoutPeriod.year) : 30;
+  const cycleDays = getDaysInMonth(resolvedPeriod.month, resolvedPeriod.year);
   const totalDays = snapshot?.total_working_days || cycleDays;
   const actualDays = snapshot?.actual_days_worked ?? (lwdInfo && lwdInfo.day > 0 ? lwdInfo.day : totalDays);
 
@@ -34,11 +33,11 @@ export default function PayslipModal({ employee, payoutPeriod, onClose }: Paysli
   // Safe denominator preventing division by zero
   const contractualPctSum = (basePct + allowancePct + bonusPct) || 100;
 
-  // Direct values with smart fallback to snapshot or proration calculation
-  const baseSalary = employee.base_salary ?? snapshot.base_salary;
-  const allowance = employee.allowance ?? snapshot.allowance;
-  const bonus = employee.bonus ?? snapshot.bonus;
-  const employerRetirals = employee.employer_retirals ?? snapshot.employer_retirals;
+  // Direct values with fallback to proration calculation below
+  const baseSalary = employee.base_salary;
+  const allowance = employee.allowance;
+  const bonus = employee.bonus;
+  const employerRetirals = employee.employer_retirals;
 
   const resolvedBaseSalary =
     baseSalary !== null && baseSalary !== undefined
