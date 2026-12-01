@@ -1,0 +1,19 @@
+meta {
+  name: Get Department By Code
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/departments/code/:code
+  body: none
+  auth: bearer
+}
+
+params:path {
+  code: DEP-01
+}
+
+auth:bearer {
+  token: {{token}}
+}

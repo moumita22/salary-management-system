@@ -2,11 +2,11 @@ import { Request, Response } from 'express';
 import { payrollService } from '../services/payroll.service.js';
 import { employeeSalaryDetailModel } from '../models/employee_salary_details.model.js';
 import { formatErrorResponse } from '../types/index.js';
+import { resolvePayPeriod } from '../utils/index.js';
 
 export const generatePayroll = async (req: Request, res: Response): Promise<void> => {
   try {
-    const month = parseInt(String(req.body.month || 11), 10);
-    const year = parseInt(String(req.body.year || 2026), 10);
+    const { month, year } = resolvePayPeriod(req.body.month, req.body.year);
     const { departmentId, countryCode, level, search } = req.body;
 
     const result = await payrollService.generateMonthlyPayroll(month, year, {
@@ -29,8 +29,7 @@ export const generatePayroll = async (req: Request, res: Response): Promise<void
 
 export const disbursePayroll = async (req: Request, res: Response): Promise<void> => {
   try {
-    const month = parseInt(String(req.body.month || 11), 10);
-    const year = parseInt(String(req.body.year || 2026), 10);
+    const { month, year } = resolvePayPeriod(req.body.month, req.body.year);
 
     const result = await payrollService.disbursePayroll(month, year);
     res.json({
@@ -47,12 +46,13 @@ export const disbursePayroll = async (req: Request, res: Response): Promise<void
 export const updateSalary = async (req: Request, res: Response): Promise<void> => {
   try {
     const employeeId = Number(req.params.id);
-    const { month = 11, year = 2026, customAdditions = [] } = req.body;
+    const { month: rawMonth, year: rawYear, customAdditions = [] } = req.body;
+    const { month, year } = resolvePayPeriod(rawMonth, rawYear);
 
     const updated = await payrollService.adjustEmployeeSalary(
       employeeId,
-      Number(month),
-      Number(year),
+      month,
+      year,
       customAdditions
     );
     res.json(updated);
@@ -65,8 +65,7 @@ export const updateSalary = async (req: Request, res: Response): Promise<void> =
 export const generateSettlement = async (req: Request, res: Response): Promise<void> => {
   try {
     const employeeId = Number(req.params.id);
-    const month = parseInt(String(req.body.month || 11), 10);
-    const year = parseInt(String(req.body.year || 2026), 10);
+    const { month, year } = resolvePayPeriod(req.body.month, req.body.year);
 
     const settlement = await payrollService.generateSettlement(employeeId, month, year);
     res.json(settlement);
@@ -79,8 +78,7 @@ export const generateSettlement = async (req: Request, res: Response): Promise<v
 export const disburseSettlement = async (req: Request, res: Response): Promise<void> => {
   try {
     const employeeId = Number(req.params.id);
-    const month = parseInt(String(req.body.month || 11), 10);
-    const year = parseInt(String(req.body.year || 2026), 10);
+    const { month, year } = resolvePayPeriod(req.body.month, req.body.year);
 
     const result = await payrollService.disburseIndividualSettlement(employeeId, month, year);
     res.json({
@@ -96,8 +94,10 @@ export const disburseSettlement = async (req: Request, res: Response): Promise<v
 
 export const getSalaryMetrics = async (req: Request, res: Response): Promise<void> => {
   try {
-    const month = parseInt(String(req.query.month || 11), 10);
-    const year = parseInt(String(req.query.year || 2026), 10);
+    const { month, year } = resolvePayPeriod(
+      typeof req.query.month === 'string' ? req.query.month : undefined,
+      typeof req.query.year === 'string' ? req.query.year : undefined
+    );
     const departmentId = req.query.departmentId ? String(req.query.departmentId) : undefined;
 
     const metrics = await employeeSalaryDetailModel.getCycleMetrics(month, year, departmentId);

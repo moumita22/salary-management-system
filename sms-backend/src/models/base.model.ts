@@ -1,4 +1,5 @@
 import { query } from '../config/db.js';
+import { AppError } from '../types/index.js';
 import type {
   PaginationOptions,
   PaginationResult,
@@ -29,11 +30,14 @@ export class BaseModel<T extends Record<string, any>> {
   }
 
   /**
-   * Validates a column name against the model's allowlist to prevent SQL injection.
+   * Validates a column name against safe SQL identifier rules and the model's allowlist.
    */
   protected assertValidColumn(column: string): string {
+    if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(column)) {
+      throw new AppError(`Unauthorized column access (invalid identifier): '${column}'`, 400, 'ValidationError');
+    }
     if (this.allowedColumns.size > 0 && !this.allowedColumns.has(column)) {
-      throw new Error(`Unauthorized column access: '${column}' is not allowed for table '${this.tableName}'`);
+      throw new AppError(`Unauthorized column access: '${column}' is not allowed for table '${this.tableName}'`, 400, 'ValidationError');
     }
     return column;
   }
@@ -150,7 +154,7 @@ export class BaseModel<T extends Record<string, any>> {
       (k) => data[k] !== undefined
     );
     if (keys.length === 0) {
-      throw new Error(`Cannot insert empty record into ${this.tableName}`);
+      throw new AppError(`Cannot insert empty record into ${this.tableName}`, 400, 'ValidationError');
     }
 
     keys.forEach((key) => this.assertValidColumn(String(key)));
