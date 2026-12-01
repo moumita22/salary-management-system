@@ -1,7 +1,7 @@
 import { BaseModel, PaginationResult } from './base.model.js';
 import { query } from '../config/db.js';
 import { departmentModel } from './departments.model.js';
-import { getCycleDates } from '../utils/index.js';
+import { getCycleDates, resolvePayPeriod } from '../utils/index.js';
 import type { EmployeeDetail, DirectoryEmployee, QueryParam } from '../types/index.js';
 
 const EMPLOYEE_COLUMNS = [
@@ -23,7 +23,8 @@ const EMPLOYEE_COLUMNS = [
 export interface EmployeeDirectoryOptions {
   page?: number;
   limit?: number;
-  departmentId?: string;
+  departmentId?: number;
+  departmentCode?: string;
   countryCode?: string;
   level?: string;
   search?: string;
@@ -138,8 +139,7 @@ export class EmployeeDetailModel extends BaseModel<EmployeeDetail> {
     const limit = Math.min(100, Math.max(1, Number(options.limit || 25)));
     const offset = (page - 1) * limit;
 
-    const month = options.month || 11;
-    const year = options.year || 2026;
+    const { month, year } = resolvePayPeriod(options.month, options.year);
     const { cycleStart, cycleEnd } = getCycleDates(month, year);
 
     const conditions: string[] = [];
@@ -159,9 +159,13 @@ export class EmployeeDetailModel extends BaseModel<EmployeeDetail> {
       paramIndex++;
     }
 
-    // Filter by department: Resolves UK (e.g. 'DEP-08') or ID to integer PK
-    if (options.departmentId) {
-      const dept = await departmentModel.findByIdOrCode(options.departmentId);
+    // Filter by department (explicit PK departmentId or UK departmentCode)
+    if (options.departmentId !== undefined) {
+      conditions.push(`r.department_id = $${paramIndex}`);
+      values.push(options.departmentId);
+      paramIndex++;
+    } else if (options.departmentCode) {
+      const dept = await departmentModel.findByCode(options.departmentCode);
       if (dept) {
         conditions.push(`r.department_id = $${paramIndex}`);
         values.push(dept.id);
@@ -311,7 +315,8 @@ export class EmployeeDetailModel extends BaseModel<EmployeeDetail> {
   /**
    * Find employees resigning/exiting within a specific month and year
    */
-  async findExits(month: number = 11, year: number = 2026, status?: string): Promise<DirectoryEmployee[]> {
+  async findExits(rawMonth?: number, rawYear?: number, status?: string): Promise<DirectoryEmployee[]> {
+    const { month, year } = resolvePayPeriod(rawMonth, rawYear);
     const { cycleStart, cycleEnd } = getCycleDates(month, year);
     const params: QueryParam[] = [
       month as QueryParam,

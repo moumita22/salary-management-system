@@ -6,7 +6,6 @@ const JWT_SECRET = process.env.JWT_SECRET || 'acme-sms-secret-key-production-har
 const TOKEN_TTL_HOURS = 24;
 
 export class AuthService {
-  private isInitialized = false;
 
   /**
    * Hashes a password using PBKDF2 with a randomly generated 16-byte salt
@@ -102,8 +101,6 @@ export class AuthService {
    * Authenticates user credentials and issues a Bearer token
    */
   async login(username: string, password: string): Promise<{ token: string; user: AuthSessionUser }> {
-    await this.ensureAccounts();
-
     if (!username || !password) {
       throw new AppError('Username and password are required', 400, 'ValidationError');
     }
@@ -125,8 +122,6 @@ export class AuthService {
    * Registers a new administrator user account and returns Bearer token
    */
   async register(data: { username: string; password: string; full_name?: string }): Promise<{ token: string; user: AuthSessionUser }> {
-    await this.ensureAccounts();
-
     const username = data.username?.trim();
     const password = data.password;
     const fullName = data.full_name?.trim() || username;
@@ -152,26 +147,6 @@ export class AuthService {
     });
 
     return this.toSession(created);
-  }
-
-  /**
-   * Ensures default admin user exists in the database
-   */
-  async ensureAccounts(): Promise<void> {
-    if (this.isInitialized) return;
-    try {
-      await adminUserModel.ensureInitialized([
-        {
-          username: 'admin',
-          password_hash: this.hashPassword('adminpassword'),
-          full_name: 'System Administrator',
-          role: 'ADMIN',
-        },
-      ]);
-      this.isInitialized = true;
-    } catch (err) {
-      console.error('[AuthService] Failed to initialize default admin users:', err);
-    }
   }
 }
 

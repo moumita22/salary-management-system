@@ -128,6 +128,17 @@ export function formatDateTime(val?: number | string | Date | null): string {
 }
 
 /**
+ * Returns the current calendar month (1-12) and year
+ */
+export function getCurrentPayPeriod(): { month: number; year: number } {
+  const now = new Date();
+  return {
+    month: now.getMonth() + 1,
+    year: now.getFullYear(),
+  };
+}
+
+/**
  * Formats a month number (1-12) and year into a long readable period title (e.g. 'November 2026')
  */
 export function formatPayPeriod(month: number, year: number): string {

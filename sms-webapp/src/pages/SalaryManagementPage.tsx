@@ -30,6 +30,7 @@ import type {
   SalaryStatus,
   CycleMetrics,
 } from '../types/index.js';
+import { getCurrentPayPeriod } from '../utils/index.js';
 
 export default function SalaryManagementPage(): React.JSX.Element {
   // Navigation & View State
@@ -58,7 +59,7 @@ export default function SalaryManagementPage(): React.JSX.Element {
   const [disbursingSettlementId, setDisbursingSettlementId] = useState<number | null>(null);
 
   // Payroll Lifecycle State
-  const [payoutPeriod, setPayoutPeriod] = useState<{ month: number; year: number }>({ month: 11, year: 2026 });
+  const [payoutPeriod, setPayoutPeriod] = useState<{ month: number; year: number }>(() => getCurrentPayPeriod());
   const [payrollStatus, setPayrollStatus] = useState<SalaryStatus | string>('DRAFT');
   const [cycleMetrics, setCycleMetrics] = useState<CycleMetrics | null>(null);
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
@@ -299,7 +300,7 @@ export default function SalaryManagementPage(): React.JSX.Element {
   // 7. Actions: Save Salary Override
   const handleSaveSalaryAdjustment = async (
     employeeId: number,
-    payload: { base_salary?: number; allowance?: number; bonus?: number; tax_deduction?: number; notes?: string }
+    payload: { customAdditions: Array<{ name: string; amount: number }> }
   ) => {
     setIsSavingSalary(true);
     try {

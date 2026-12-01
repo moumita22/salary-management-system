@@ -1,7 +1,7 @@
 import { BaseModel } from './base.model.js';
 import { query } from '../config/db.js';
 import { departmentModel } from './departments.model.js';
-import { getCycleDates } from '../utils/index.js';
+import { getCycleDates, resolvePayPeriod } from '../utils/index.js';
 import type {
   EmployeeSalaryDetail,
   CycleMetrics,
@@ -56,10 +56,11 @@ export class EmployeeSalaryDetailModel extends BaseModel<EmployeeSalaryDetail> {
    * Scoped against total eligible active employees in the cycle and optional department
    */
   async getCycleMetrics(
-    month: number = 11,
-    year: number = 2026,
+    rawMonth?: number,
+    rawYear?: number,
     departmentId?: string | number
   ): Promise<CycleMetrics> {
+    const { month, year } = resolvePayPeriod(rawMonth, rawYear);
     const { cycleStart, cycleEnd } = getCycleDates(month, year);
 
     // Resolve department filter if provided
